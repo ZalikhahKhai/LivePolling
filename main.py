@@ -504,26 +504,34 @@ async def admin_dashboard(poll_id: Optional[int] = None):
 
 @app.post("/api/admin/candidates")
 async def add_candidate(
-    poll_id: Optional[int] = Form(None),
+    poll_id: Optional[str] = Form(None),
     nomor_urut: str = Form(...),
     name: str = Form(...),
-    photo: UploadFile = File(None)
+    photo: Optional[UploadFile] = File(None)
 ):
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
     photo_url = None
+
     if photo and photo.filename:
         ext = os.path.splitext(photo.filename)[1].lower()
         if ext not in [".jpg", ".jpeg", ".png", ".webp", ".gif"]:
             raise HTTPException(status_code=400, detail="Format foto harus JPG, PNG, atau WEBP!")
         filename = f"{uuid.uuid4().hex}{ext}"
         file_path = UPLOAD_DIR / filename
-        with open(file_path, "wb") as buffer:
-            shutil.copyfileobj(photo.file, buffer)
+        try:
+            content = await photo.read()
+            with open(file_path, "wb") as buffer:
+                buffer.write(content)
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=f"Gagal menyimpan foto ke server: {str(e)}")
         photo_url = f"/static/uploads/{filename}"
+
+    parsed_poll_id = int(poll_id) if (poll_id and poll_id.strip().isdigit()) else None
 
     pool = await get_db_pool()
     async with pool.acquire() as conn:
         async with conn.cursor(aiomysql.DictCursor) as cur:
-            pid = await resolve_poll_id(cur, poll_id)
+            pid = await resolve_poll_id(cur, parsed_poll_id)
             await cur.execute(
                 "INSERT INTO candidates (poll_id, nomor_urut, name, photo_url, votes) VALUES (%s, %s, %s, %s, 0)",
                 (pid, nomor_urut.strip(), name.strip(), photo_url)

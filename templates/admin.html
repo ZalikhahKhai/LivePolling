@@ -593,28 +593,46 @@
 
         async function submitCandidate(e) {
             e.preventDefault();
+
+            const nomorInput = document.getElementById('cand-nomor');
+            const nameInput = document.getElementById('cand-name');
+            const photoInput = document.getElementById('cand-photo');
+
+            const nomor_urut = nomorInput?.value?.trim() || "";
+            const name = nameInput?.value?.trim() || "";
+            const photoFile = photoInput?.files?.[0];
+
             const formData = new FormData();
-            if (currentAdminPollId !== null) {
+            if (currentAdminPollId !== null && currentAdminPollId !== undefined) {
                 formData.append("poll_id", currentAdminPollId);
             }
-            formData.append("nomor_urut", document.getElementById('cand-nomor').value);
-            formData.append("name", document.getElementById('cand-name').value);
-            
-            const photoFile = document.getElementById('cand-photo').files[0];
-            if (photoFile) formData.append("photo", photoFile);
+            formData.append("nomor_urut", nomor_urut);
+            formData.append("name", name);
+            if (photoFile) {
+                formData.append("photo", photoFile);
+            }
 
             const res = await fetch('/api/admin/candidates', {
                 method: 'POST',
                 body: formData
             });
-            const data = await res.json();
+
+            const rawText = await res.text();
+            let data;
+            try {
+                data = JSON.parse(rawText);
+            } catch {
+                data = { detail: rawText || "Terjadi kesalahan pada server" };
+            }
 
             if (!res.ok) {
-                showAdminMsg(data.detail, "error");
+                showAdminMsg(data.detail || "Gagal menambahkan kandidat", "error");
             } else {
                 showAdminMsg(data.message, "success");
-                document.getElementById('add-candidate-form').reset();
-                refreshAllAdmin();
+                if (nomorInput) nomorInput.value = "";
+                if (nameInput) nameInput.value = "";
+                if (photoInput) photoInput.value = "";
+                await refreshAllAdmin();
             }
         }
 
