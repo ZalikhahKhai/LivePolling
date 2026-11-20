@@ -562,33 +562,34 @@
             }
         }
 
-        async function submitNewPoll(e) {
-            e.preventDefault();
-            const title = document.getElementById('new-poll-title').value;
-            const hours = parseInt(document.getElementById('new-poll-hours').value) || 0;
-            const minutes = parseInt(document.getElementById('new-poll-minutes').value) || 0;
-            const seconds = parseInt(document.getElementById('new-poll-seconds').value) || 0;
-            const start_now = document.getElementById('new-poll-start-now').checked;
-            const include_all_users = document.getElementById('new-poll-include-all').checked;
+    async function submitNewPoll(e) {
+        e.preventDefault();
+        const title = document.getElementById('new-poll-title')?.value || "";
+        const hours = parseInt(document.getElementById('new-poll-hours')?.value) || 0;
+        const minutes = parseInt(document.getElementById('new-poll-minutes')?.value) || 0;
+        const seconds = parseInt(document.getElementById('new-poll-seconds')?.value) || 0;
+        const start_now = document.getElementById('new-poll-start-now')?.checked ?? true;
+        const include_all_users = document.getElementById('new-poll-include-all')?.checked ?? true;
 
-            const res = await fetch('/api/admin/polls', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ title, hours, minutes, seconds, start_now, include_all_users })
-            });
-            const data = await res.json();
+        const res = await fetch('/api/admin/polls', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({ title, hours, minutes, seconds, start_now, include_all_users })
+        });
+        const data = await res.json();
 
-            if (!res.ok) {
-                showAdminMsg(data.detail, "error");
-            } else {
-                showAdminMsg(data.message, "success");
-                document.getElementById('new-poll-title').value = "";
-                document.getElementById('new-poll-panel').classList.add('hidden');
-                currentAdminPollId = data.poll_id;
-                previousVotes = {};
-                refreshAllAdmin();
-            }
+        if (!res.ok) {
+            showAdminMsg(data.detail || "Gagal membuat polling", "error");
+        } else {
+            showAdminMsg(data.message, "success");
+            const titleInput = document.getElementById('new-poll-title');
+            if (titleInput) titleInput.value = "";
+            document.getElementById('new-poll-panel')?.classList.add('hidden');
+            currentAdminPollId = data.poll_id;
+            previousVotes = {};
+            await refreshAllAdmin();
         }
+    }
 
         async function submitCandidate(e) {
             e.preventDefault();
