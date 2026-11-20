@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Admin Panel - Live Polling</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen p-4 md:p-8">
+
+    <!-- 1. FORM LOGIN ADMIN -->
+    <div id="admin-login-box" class="max-w-md mx-auto bg-white p-8 rounded-xl shadow-md mt-10">
+        <h1 class="text-2xl font-bold text-center text-blue-600 mb-1">Admin Panel</h1>
+        <p class="text-xs text-center text-gray-500 mb-6">Kelola Agenda Polling, Kandidat & DPT Pemilih</p>
+
+        <div class="mb-4">
+            <label class="block mb-1 font-semibold text-gray-700 text-sm">Username Admin</label>
+            <input type="text" id="admin-user" class="w-full border p-2 rounded focus:outline-blue-500" placeholder="admin">
+        </div>
+        <div class="mb-4">
+            <label class="block mb-1 font-semibold text-gray-700 text-sm">Password</label>
+            <input type="password" id="admin-pass" class="w-full border p-2 rounded focus:outline-blue-500" placeholder="admin123">
+        </div>
+        <button onclick="adminLogin()" class="w-full bg-blue-600 text-white py-2 rounded font-bold hover:bg-blue-700 transition">Masuk Dashboard Admin</button>
+        
+        <div class="mt-4 text-center">
+            <a href="/" class="text-xs text-gray-500 hover:text-blue-600 underline">← Kembali ke Halaman Pemilih</a>
+        </div>
+
+        <div id="admin-login-msg" class="hidden mt-4 p-3 rounded-lg text-center text-sm font-semibold"></div>
+    </div>
+
+    <!-- 2. DASHBOARD ADMIN -->
+    <div id="admin-dashboard" class="hidden max-w-5xl mx-auto space-y-6">
+        
+        <!-- Header Top -->
+        <div class="bg-white p-5 rounded-xl shadow-sm flex flex-col sm:flex-row justify-between items-center gap-4">
+            <div>
+                <h1 class="text-xl font-bold text-blue-600">Dashboard Admin Live Polling</h1>
+                <p class="text-xs text-gray-500">Partisipasi DPT Agenda Ini: <span id="stat-participation" class="font-bold text-gray-800">0 / 0 Pemilih</span></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+                <button onclick="toggleNewPollModal()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3.5 py-2 rounded-lg font-bold shadow-sm transition">+ Buat Polling Baru</button>
+                <a href="/" target="_blank" class="bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs px-3 py-2 rounded-lg font-semibold transition">Buka Web Pemilih ↗</a>
+                <button onclick="adminLogout()" class="bg-red-500 hover:bg-red-600 text-white text-xs px-4 py-2 rounded-lg font-semibold transition">Logout</button>
+            </div>
+        </div>
+
+        <!-- Banner Notifikasi Global Admin -->
+        <div id="admin-msg" class="hidden p-3 rounded-xl text-center text-sm font-semibold"></div>
+
+        <!-- PANEL BUAT POLLING BARU -->
+        <div id="new-poll-panel" class="hidden bg-blue-50/70 border-2 border-blue-300 p-6 rounded-xl shadow-sm">
+            <div class="flex justify-between items-center mb-4 border-b border-blue-200 pb-2">
+                <h2 class="text-md font-bold text-blue-800">✨ Buat Agenda Polling Baru</h2>
+                <button onclick="toggleNewPollModal()" class="text-xs text-gray-500 hover:text-red-600 font-bold">✕ Tutup</button>
+            </div>
+            <form onsubmit="submitNewPoll(event)" class="space-y-4">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                    <div class="md:col-span-6">
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Judul / Tujuan Polling</label>
+                        <input type="text" id="new-poll-title" required placeholder="Contoh: Pemilihan Ketua Angkatan 2026" class="w-full border bg-white p-2 rounded-lg text-sm focus:outline-blue-500">
+                    </div>
+                    <div class="md:col-span-6">
+                        <label class="block text-xs font-bold text-gray-700 mb-1">Durasi Waktu (Jam : Menit : Detik)</label>
+                        <div class="flex items-center space-x-1.5 text-xs">
+                            <input type="number" id="new-poll-hours" min="0" max="72" value="5" class="w-16 border bg-white p-2 rounded-lg text-center font-bold">
+                            <span>Jam</span>
+                            <input type="number" id="new-poll-minutes" min="0" max="59" value="0" class="w-16 border bg-white p-2 rounded-lg text-center font-bold">
+                            <span>Menit</span>
+                            <input type="number" id="new-poll-seconds" min="0" max="59" value="0" class="w-16 border bg-white p-2 rounded-lg text-center font-bold">
+                            <span>Detik</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 pt-2 border-t border-blue-200/70">
+                    <div class="flex flex-wrap gap-4">
+                        <!-- <label class="flex items-center space-x-2 text-xs font-semibold text-gray-700 cursor-pointer">
+                            <input type="checkbox" id="new-poll-start-now" checked class="rounded text-blue-600">
+                            <span>Langsung Mulai Waktu</span>
+                        </label> -->
+                        <label class="flex items-center space-x-2 text-xs font-semibold text-gray-700 cursor-pointer">
+                            <input type="checkbox" id="new-poll-include-all" class="rounded text-blue-600">
+                            <span>Otomatis masukkan semua akun user ke DPT agenda ini</span>
+                        </label>
+                    </div>
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white px-5 py-2 rounded-lg font-bold text-sm transition">Simpan & Buka Polling</button>
+                </div>
+            </form>
+        </div>
+
+        <!-- SELECTOR AGENDA & ARSIP RIWAYAT POLLING -->
+        <div class="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col sm:flex-row justify-between items-center gap-3">
+            <div class="flex items-center space-x-2 w-full sm:w-auto">
+                <span class="text-xs font-bold text-gray-600 whitespace-nowrap">📂 Pilih Agenda / Riwayat Hasil:</span>
+                <select id="admin-poll-selector" onchange="onAdminSelectPoll()" class="border border-gray-300 rounded-lg p-2 text-sm font-bold text-gray-800 bg-gray-50 w-full sm:w-80 focus:outline-blue-500"></select>
+            </div>
+            <span id="admin-poll-count-info" class="text-xs text-gray-500 font-medium"></span>
+        </div>
+
+        <!-- PENGUMUMAN PEMENANG -->
+        <div id="admin-winner-box" class="hidden bg-gradient-to-r from-amber-50 via-yellow-50 to-amber-100 border-2 border-amber-400 p-6 rounded-xl shadow-sm text-center">
+            <div class="text-3xl mb-1">🏆</div>
+            <h2 class="text-lg font-extrabold text-amber-900 uppercase">Pemilihan Selesai — Pemenang Resmi</h2>
+            <p id="admin-winner-poll-name" class="text-xs font-bold text-amber-800 mt-0.5"></p>
+            <div id="admin-winner-content" class="mt-3"></div>
+        </div>
+
+        <!-- PANEL KONTROL WAKTU PEMILIHAN -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <div>
+                    <h2 class="text-md font-bold text-gray-800">⏱️ Kontrol Waktu: <span id="ctrl-poll-title" class="text-blue-600"></span></h2>
+                    <p class="text-xs text-gray-500">Status: <span id="admin-status-badge" class="font-bold text-green-600">BERJALAN</span> • Sisa Waktu: <span id="admin-global-timer" class="font-extrabold text-red-600 text-base">00:00:00</span></p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <div class="flex items-center space-x-1 text-xs">
+                        <input type="number" id="set-hours" min="0" max="72" value="5" class="w-14 border p-1.5 rounded text-center font-bold">
+                        <span>Jam</span>
+                        <input type="number" id="set-minutes" min="0" max="59" value="0" class="w-14 border p-1.5 rounded text-center font-bold">
+                        <span>Menit</span>
+                        <input type="number" id="set-seconds" min="0" max="59" value="0" class="w-14 border p-1.5 rounded text-center font-bold">
+                        <span>Detik</span>
+                    </div>
+                    <button onclick="startGlobalTimer()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-2 rounded-lg font-bold transition">Set & Start Waktu</button>
+                    <button onclick="stopGlobalTimer()" class="bg-amber-600 hover:bg-amber-700 text-white text-xs px-3 py-2 rounded-lg font-bold transition">Akhiri Sekarang</button>
+                    <button onclick="resetAllVotes()" class="bg-gray-600 hover:bg-gray-700 text-white text-xs px-3 py-2 rounded-lg font-bold transition">Reset Suara</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- PROGRESS VOTING REAL-TIME -->
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-md font-bold text-gray-800">📊 Perolehan Suara: <span id="prog-poll-title" class="text-blue-600"></span></h2>
+                <span class="text-xs text-green-600 font-semibold flex items-center gap-1">
+                    <span class="w-2 h-2 bg-green-500 rounded-full animate-ping"></span> Live Update
+                </span>
+            </div>
+            <div id="admin-progress-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+
+        <!-- FORM TAMBAH KANDIDAT & TAMBAH PEMILIH BARU -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            <!-- Card Tambah Kandidat -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <h2 class="text-md font-bold text-gray-800 mb-1">➕ Tambah Kandidat Baru</h2>
+                <p class="text-xs text-blue-600 font-semibold mb-4 border-b pb-2">Target Agenda: <span id="form-cand-poll-title"></span></p>
+                <form id="add-candidate-form" onsubmit="submitCandidate(event)" class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Nomor / Label Kandidat</label>
+                        <input type="text" id="cand-nomor" required placeholder="Contoh: Kandidat 01" class="w-full border p-2 rounded text-sm focus:outline-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Nama Kandidat</label>
+                        <input type="text" id="cand-name" required placeholder="Contoh: Andi Pratama" class="w-full border p-2 rounded text-sm focus:outline-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Upload Foto Kandidat</label>
+                        <input type="file" id="cand-photo" accept="image/*" class="w-full border p-1.5 rounded text-xs bg-gray-50">
+                    </div>
+                    <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg font-bold text-sm transition">Simpan Kandidat</button>
+                </form>
+            </div>
+
+            <!-- Card Tambah Akun Pemilih & Import DPT -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
+                <div>
+                    <h2 class="text-md font-bold text-gray-800 mb-1">👤 Buat Akun Pemilih & Masukkan ke DPT</h2>
+                    <p class="text-xs text-gray-500 border-b pb-2">Membuat akun baru sekaligus memberinya hak pilih pada agenda terpilih.</p>
+                </div>
+
+                <form id="add-user-form" onsubmit="submitUser(event)" class="space-y-2.5">
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-[11px] font-semibold text-gray-700 mb-1">NIM</label>
+                            <input type="text" id="new-user-nim" required placeholder="D1041261001" class="w-full border p-2 rounded text-xs focus:outline-blue-500">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-semibold text-gray-700 mb-1">Nama Lengkap</label>
+                            <input type="text" id="new-user-nama" required placeholder="Budi Santoso" class="w-full border p-2 rounded text-xs focus:outline-blue-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-semibold text-gray-700 mb-1">Password</label>
+                        <input type="text" id="new-user-pass" required placeholder="pass001" class="w-full border p-2 rounded text-xs focus:outline-blue-500">
+                    </div>
+                    <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-bold text-xs transition">+ Simpan & Masukkan ke DPT Agenda Ini</button>
+                </form>
+
+                <div class="pt-3 border-t border-gray-100">
+                    <label class="block text-[11px] font-bold text-gray-700 mb-1">Import Massal dari Akun Lama (Awalan NIM / ALL)</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="bulk-nim-prefix" placeholder="Misal: D104124 atau ketik ALL" class="flex-1 border p-2 rounded text-xs focus:outline-blue-500">
+                        <button type="button" onclick="submitBulkAssign()" class="bg-gray-800 hover:bg-gray-900 text-white px-3 py-2 rounded-lg font-bold text-xs transition">Import DPT</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PENGATURAN HAK PILIH (DPT): PILIH USER 1-KLIK & DAFTAR DPT AKTIF -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            
+            <!-- Kolom Kiri: Akun Terdaftar yang Belum Masuk DPT -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <div class="flex justify-between items-center mb-2">
+                    <h2 class="text-sm font-bold text-gray-800">🗂️ Akun Terdaftar (Belum Masuk DPT)</h2>
+                    <span id="avail-badge-count" class="text-[11px] font-bold bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">0 Akun</span>
+                </div>
+                <input type="text" id="search-avail-user" onkeyup="filterAvailableUsers()" placeholder="Cari NIM atau nama untuk diberi hak pilih..." class="w-full border p-2 rounded-lg text-xs mb-3 focus:outline-blue-500">
+                <div class="max-h-64 overflow-y-auto border rounded-lg">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="bg-gray-50 text-gray-600 sticky top-0 border-b">
+                            <tr>
+                                <th class="p-2">NIM</th>
+                                <th class="p-2">Nama</th>
+                                <th class="p-2 text-right">Hak Pilih</th>
+                            </tr>
+                        </thead>
+                        <tbody id="avail-table-body" class="divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Kolom Kanan: Pemilih Berhak (DPT) Agenda Ini -->
+            <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+                <div class="flex justify-between items-center mb-2">
+                    <h2 class="text-sm font-bold text-gray-800">🔒 DPT Berhak Vote: <span id="dpt-poll-title" class="text-blue-600"></span></h2>
+                    <span id="dpt-badge-count" class="text-[11px] font-bold bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">0 Pemilih</span>
+                </div>
+                <p class="text-[11px] text-gray-500 mb-3">Hanya daftar di bawah ini yang dapat login ke agenda terpilih.</p>
+                <div class="max-h-64 overflow-y-auto border rounded-lg">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="bg-gray-50 text-gray-600 sticky top-0 border-b">
+                            <tr>
+                                <th class="p-2">NIM</th>
+                                <th class="p-2">Nama</th>
+                                <th class="p-2">Status</th>
+                                <th class="p-2 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dpt-table-body" class="divide-y divide-gray-100"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        let isLoggedIn = sessionStorage.getItem("isAdmin") === "true";
+        let currentAdminPollId = null;
+        let adminGlobalSec = 0;
+        let adminPollStatus = "running";
+        let previousVotes = {};
+        let cachedAvailableUsers = [];
+
+        const DEFAULT_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' fill='%23e2e8f0'/><circle cx='50' cy='38' r='18' fill='%2394a3b8'/><path d='M20 88 C20 68, 80 68, 80 88' fill='%2394a3b8'/></svg>";
+
+        function getPhoto(url) {
+            return url ? url : DEFAULT_AVATAR;
+        }
+
+        function formatHMS(seconds) {
+            if (seconds <= 0) return "00:00:00";
+            let h = Math.floor(seconds / 3600);
+            let m = Math.floor((seconds % 3600) / 60);
+            let s = seconds % 60;
+            return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        // Mencegah munculnya [object Object] saat server mengembalikan array/object error validasi
+        function extractErrorMessage(detail) {
+            if (!detail) return "Terjadi kesalahan pada server.";
+            if (typeof detail === "string") return detail;
+            if (Array.isArray(detail)) {
+                return detail.map(err => {
+                    const field = err.loc ? err.loc[err.loc.length - 1] : "input";
+                    return `${field}: ${err.msg}`;
+                }).join(" | ");
+            }
+            if (typeof detail === "object") {
+                return detail.message || JSON.stringify(detail);
+            }
+            return String(detail);
+        }
+
+        function toggleNewPollModal() {
+            document.getElementById('new-poll-panel').classList.toggle('hidden');
+        }
+
+        function showAdminMsg(detail, type = "success") {
+            const el = document.getElementById('admin-msg');
+            el.innerText = extractErrorMessage(detail);
+            el.className = "p-3 rounded-xl text-center text-sm font-semibold border transition-all";
+            if (type === "success") {
+                el.classList.add("bg-green-50", "text-green-700", "border-green-200");
+            } else {
+                el.classList.add("bg-red-50", "text-red-700", "border-red-200");
+            }
+            setTimeout(() => { el.classList.add("hidden"); }, 4500);
+        }
+
+        async function adminLogin() {
+            const nim = document.getElementById('admin-user').value.trim();
+            const password = document.getElementById('admin-pass').value.trim();
+            const msgEl = document.getElementById('admin-login-msg');
+
+            const res = await fetch('/api/admin/login', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({nim, password})
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                msgEl.innerText = extractErrorMessage(data.detail);
+                msgEl.className = "mt-4 p-3 rounded-lg text-center text-sm font-semibold bg-red-50 text-red-700 border border-red-200";
+                return;
+            }
+
+            sessionStorage.setItem("isAdmin", "true");
+            isLoggedIn = true;
+            checkAuth();
+        }
+
+        function adminLogout() {
+            sessionStorage.removeItem("isAdmin");
+            isLoggedIn = false;
+            checkAuth();
+        }
+
+        function checkAuth() {
+            if (isLoggedIn) {
+                document.getElementById('admin-login-box').classList.add('hidden');
+                document.getElementById('admin-dashboard').classList.remove('hidden');
+                refreshAllAdmin();
+            } else {
+                document.getElementById('admin-login-box').classList.remove('hidden');
+                document.getElementById('admin-dashboard').classList.add('hidden');
+            }
+        }
+
+        async function loadAdminPollsList() {
+            const res = await fetch('/api/admin/polls');
+            const data = await res.json();
+            const polls = data.polls || [];
+            const selector = document.getElementById('admin-poll-selector');
+
+            if (polls.length === 0) return;
+
+            if (!currentAdminPollId || !polls.some(p => p.id === currentAdminPollId)) {
+                currentAdminPollId = polls[0].id;
+            }
+
+            selector.innerHTML = "";
+            polls.forEach(p => {
+                const tag = p.status === 'running' ? '🟢 AKTIF' : (p.status === 'waiting' ? '🟠 MENUNGGU' : '🔴 SELESAI');
+                const sel = p.id === currentAdminPollId ? 'selected' : '';
+                selector.innerHTML += `<option value="${p.id}" ${sel}>[${tag}] ${p.title} (${p.total_votes} Suara)</option>`;
+            });
+
+            document.getElementById('admin-poll-count-info').innerText = `Total ${polls.length} Agenda Tersimpan`;
+        }
+
+        function onAdminSelectPoll() {
+            currentAdminPollId = parseInt(document.getElementById('admin-poll-selector').value);
+            previousVotes = {};
+            loadAdminDashboard();
+        }
+
+        async function refreshAllAdmin() {
+            await loadAdminPollsList();
+            await loadAdminDashboard();
+        }
+
+        setInterval(() => {
+            if (isLoggedIn && adminPollStatus === "running" && adminGlobalSec > 0) {
+                adminGlobalSec--;
+                document.getElementById('admin-global-timer').innerText = formatHMS(adminGlobalSec);
+            }
+        }, 1000);
+
+        setInterval(() => {
+            if (isLoggedIn) refreshAllAdmin();
+        }, 2500);
+
+        async function loadAdminDashboard() {
+            const query = currentAdminPollId ? `?poll_id=${currentAdminPollId}` : "";
+            const res = await fetch(`/api/admin/dashboard${query}`);
+            const data = await res.json();
+
+            currentAdminPollId = data.poll_id;
+            adminGlobalSec = data.global_timer;
+            adminPollStatus = data.poll_status;
+
+            document.getElementById('ctrl-poll-title').innerText = data.poll_title;
+            document.getElementById('prog-poll-title').innerText = data.poll_title;
+            document.getElementById('form-cand-poll-title').innerText = data.poll_title;
+            document.getElementById('dpt-poll-title').innerText = data.poll_title;
+            document.getElementById('admin-global-timer').innerText = formatHMS(adminGlobalSec);
+            document.getElementById('stat-participation').innerText = `${data.voted_users} / ${data.total_users} Pemilih DPT (${data.total_votes} Total Suara)`;
+            document.getElementById('dpt-badge-count').innerText = `${data.total_users} Pemilih`;
+
+            const badge = document.getElementById('admin-status-badge');
+            const winnerBox = document.getElementById('admin-winner-box');
+
+            if (adminPollStatus === "ended" || (adminPollStatus === "running" && adminGlobalSec <= 0)) {
+                badge.innerText = "SELESAI / WAKTU HABIS";
+                badge.className = "font-bold text-red-600";
+                winnerBox.classList.remove('hidden');
+                document.getElementById('admin-winner-poll-name').innerText = data.poll_title;
+                renderAdminWinner(data.winner_info, data.total_votes);
+            } else if (adminPollStatus === "waiting") {
+                badge.innerText = "MENUNGGU DIMULAI";
+                badge.className = "font-bold text-orange-600";
+                winnerBox.classList.add('hidden');
+            } else {
+                badge.innerText = "BERJALAN";
+                badge.className = "font-bold text-green-600";
+                winnerBox.classList.add('hidden');
+            }
+
+            const nomorInput = document.getElementById('cand-nomor');
+            if (!nomorInput.value) {
+                const nextNum = (data.candidates.length + 1).toString().padStart(2, '0');
+                nomorInput.placeholder = `Contoh: Kandidat ${nextNum}`;
+            }
+
+            // Render Kandidat
+            const progList = document.getElementById('admin-progress-list');
+            progList.innerHTML = "";
+
+            if (data.candidates.length === 0) {
+                progList.innerHTML = `<p class="text-sm text-gray-500 col-span-2 text-center py-4 bg-gray-50 rounded-lg border border-dashed">Belum ada kandidat pada agenda ini.</p>`;
+            } else {
+                data.candidates.forEach(c => {
+                    const prev = previousVotes[c.id] !== undefined ? previousVotes[c.id] : c.votes;
+                    const diff = c.votes - prev;
+                    previousVotes[c.id] = c.votes;
+
+                    const plusOneBadge = diff > 0 
+                        ? `<span class="ml-2 bg-green-500 text-white text-xs font-extrabold px-2 py-0.5 rounded-full animate-bounce">+${diff} Vote!</span>` 
+                        : "";
+
+                    progList.innerHTML += `
+                        <div class="p-4 border border-gray-200 rounded-xl bg-gray-50/70 flex items-center space-x-4 relative">
+                            <img src="${getPhoto(c.photo_url)}" class="w-16 h-16 object-cover rounded-xl border border-gray-300 bg-white flex-shrink-0">
+                            <div class="flex-1 min-w-0">
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <span class="text-xs font-bold text-blue-600 uppercase">${c.nomor_urut}</span>
+                                        ${plusOneBadge}
+                                        <h3 class="font-bold text-gray-800 text-base truncate">${c.name}</h3>
+                                    </div>
+                                    <div class="text-right">
+                                        <span class="text-lg font-extrabold text-blue-700">${c.percentage}%</span>
+                                    </div>
+                                </div>
+                                <div class="w-full bg-gray-200 rounded-full h-2.5 my-2 overflow-hidden">
+                                    <div class="bg-blue-600 h-2.5 rounded-full transition-all duration-500" style="width: ${c.percentage}%"></div>
+                                </div>
+                                <div class="flex justify-between items-center text-xs text-gray-600">
+                                    <span><strong>${c.votes}</strong> orang memilih kandidat ini</span>
+                                    <button onclick="deleteCandidate(${c.id})" class="text-red-500 hover:underline font-semibold">Hapus</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+            }
+
+            // Render Akun Master yang Belum Masuk DPT
+            cachedAvailableUsers = data.available_users || [];
+            document.getElementById('avail-badge-count').innerText = `${cachedAvailableUsers.length} Akun`;
+            filterAvailableUsers();
+
+            // Render Tabel DPT Aktif
+            const dptBody = document.getElementById('dpt-table-body');
+            dptBody.innerHTML = "";
+            if (!data.dpt_voters || data.dpt_voters.length === 0) {
+                dptBody.innerHTML = `<tr><td colspan="4" class="p-4 text-center text-gray-400">Belum ada pemilih terdaftar di DPT agenda ini.</td></tr>`;
+            } else {
+                data.dpt_voters.forEach(v => {
+                    const statusBadge = v.has_voted 
+                        ? `<span class="bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-semibold">✓ Sudah</span>`
+                        : `<span class="bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full">Belum</span>`;
+                    const actionBtn = v.has_voted
+                        ? `<span class="text-gray-300">-</span>`
+                        : `<button onclick="removeVoter('${v.nim}')" class="text-red-500 hover:underline font-semibold">Keluarkan</button>`;
+                    dptBody.innerHTML += `
+                        <tr>
+                            <td class="p-2 font-semibold text-gray-800">${v.nim}</td>
+                            <td class="p-2 text-gray-700">${v.nama}</td>
+                            <td class="p-2">${statusBadge}</td>
+                            <td class="p-2 text-right">${actionBtn}</td>
+                        </tr>
+                    `;
+                });
+            }
+        }
+
+        function filterAvailableUsers() {
+            const keyword = (document.getElementById('search-avail-user').value || "").toLowerCase();
+            const filtered = cachedAvailableUsers.filter(u => 
+                u.nim.toLowerCase().includes(keyword) || u.nama.toLowerCase().includes(keyword)
+            );
+            const tbody = document.getElementById('avail-table-body');
+            tbody.innerHTML = "";
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="3" class="p-4 text-center text-gray-400">Tidak ada akun tersedia / semua sudah masuk DPT.</td></tr>`;
+                return;
+            }
+
+            filtered.forEach(u => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td class="p-2 font-semibold text-gray-800">${u.nim}</td>
+                        <td class="p-2 text-gray-700">${u.nama}</td>
+                        <td class="p-2 text-right">
+                            <button onclick="assignSingleVoter('${u.nim}')" class="bg-blue-50 hover:bg-blue-600 text-blue-700 hover:text-white px-2.5 py-1 rounded font-bold transition">+ Izinkan Vote</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        function renderAdminWinner(winnerInfo, totalVotes) {
+            const container = document.getElementById('admin-winner-content');
+            if (!winnerInfo || !winnerInfo.has_winner || totalVotes === 0) {
+                container.innerHTML = `<p class="text-sm text-gray-600 font-semibold">Tidak ada suara yang masuk.</p>`;
+                return;
+            }
+
+            if (winnerInfo.is_tie) {
+                let html = `<p class="text-xs font-bold text-orange-700 mb-2">Hasil Seri Antara Kandidat Berikut:</p><div class="flex flex-wrap justify-center gap-4">`;
+                winnerInfo.winners.forEach(w => {
+                    html += `
+                        <div class="bg-white p-3 rounded-xl border border-amber-300 shadow-sm w-48">
+                            <span class="text-xs font-bold text-amber-700">${w.nomor_urut}</span>
+                            <img src="${getPhoto(w.photo_url)}" class="w-16 h-16 object-cover rounded-full mx-auto my-2 border-2 border-amber-400">
+                            <p class="font-bold text-gray-800 text-sm">${w.name}</p>
+                            <p class="text-xs font-bold text-blue-600">${w.percentage}% (${w.votes} Suara)</p>
+                        </div>
+                    `;
+                });
+                html += `</div>`;
+                container.innerHTML = html;
+            } else {
+                const w = winnerInfo.winners[0];
+                container.innerHTML = `
+                    <div class="bg-white p-4 rounded-xl border border-amber-300 shadow-sm inline-block min-w-[240px]">
+                        <span class="text-xs font-bold text-amber-800 bg-amber-200 px-3 py-0.5 rounded-full">${w.nomor_urut}</span>
+                        <img src="${getPhoto(w.photo_url)}" class="w-20 h-20 object-cover rounded-full mx-auto my-2 border-4 border-amber-400">
+                        <p class="text-base font-extrabold text-gray-900">${w.name}</p>
+                        <p class="text-sm font-bold text-blue-600 mt-1">${w.percentage}% • ${w.votes} dari ${totalVotes} Pemilih</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function submitNewPoll(e) {
+            e.preventDefault();
+            const title = document.getElementById('new-poll-title').value;
+            const hours = parseInt(document.getElementById('new-poll-hours').value) || 0;
+            const minutes = parseInt(document.getElementById('new-poll-minutes').value) || 0;
+            const seconds = parseInt(document.getElementById('new-poll-seconds').value) || 0;
+            const start_now = document.getElementById('new-poll-start-now').checked;
+            const include_all_users = document.getElementById('new-poll-include-all').checked;
+
+            const res = await fetch('/api/admin/polls', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ title, hours, minutes, seconds, start_now, include_all_users })
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                showAdminMsg(data.detail, "error");
+            } else {
+                showAdminMsg(data.message, "success");
+                document.getElementById('new-poll-title').value = "";
+                document.getElementById('new-poll-panel').classList.add('hidden');
+                currentAdminPollId = data.poll_id;
+                previousVotes = {};
+                refreshAllAdmin();
+            }
+        }
+
+        async function submitCandidate(e) {
+            e.preventDefault();
+            const formData = new FormData();
+            if (currentAdminPollId !== null) {
+                formData.append("poll_id", currentAdminPollId);
+            }
+            formData.append("nomor_urut", document.getElementById('cand-nomor').value);
+            formData.append("name", document.getElementById('cand-name').value);
+            
+            const photoFile = document.getElementById('cand-photo').files[0];
+            if (photoFile) formData.append("photo", photoFile);
+
+            const res = await fetch('/api/admin/candidates', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                showAdminMsg(data.detail, "error");
+            } else {
+                showAdminMsg(data.message, "success");
+                document.getElementById('add-candidate-form').reset();
+                refreshAllAdmin();
+            }
+        }
+
+        async function deleteCandidate(id) {
+            const res = await fetch(`/api/admin/candidates/${id}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (res.ok) {
+                showAdminMsg(data.message, "success");
+                refreshAllAdmin();
+            }
+        }
+
+        async function submitUser(e) {
+            e.preventDefault();
+            const nim = document.getElementById('new-user-nim').value;
+            const nama = document.getElementById('new-user-nama').value;
+            const password = document.getElementById('new-user-pass').value;
+
+            const res = await fetch('/api/admin/users', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ poll_id: currentAdminPollId, nim, nama, password })
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                showAdminMsg(data.detail, "error");
+            } else {
+                showAdminMsg(data.message, "success");
+                document.getElementById('add-user-form').reset();
+                refreshAllAdmin();
+            }
+        }
+
+        async function assignSingleVoter(nim) {
+            const res = await fetch('/api/admin/voters/assign', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ poll_id: currentAdminPollId, nim })
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                showAdminMsg(data.detail, "error");
+            } else {
+                showAdminMsg(data.message, "success");
+                refreshAllAdmin();
+            }
+        }
+
+        async function submitBulkAssign() {
+            const nim_prefix = document.getElementById('bulk-nim-prefix').value;
+            const res = await fetch('/api/admin/voters/bulk-assign', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ poll_id: currentAdminPollId, nim_prefix })
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                showAdminMsg(data.detail, "error");
+            } else {
+                showAdminMsg(data.message, "success");
+                document.getElementById('bulk-nim-prefix').value = "";
+                refreshAllAdmin();
+            }
+        }
+
+        async function removeVoter(nim) {
+            const res = await fetch(`/api/admin/voters/${currentAdminPollId}/${nim}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (!res.ok) {
+                showAdminMsg(data.detail, "error");
+            } else {
+                showAdminMsg(data.message, "success");
+                refreshAllAdmin();
+            }
+        }
+
+        async function startGlobalTimer() {
+            const hours = parseInt(document.getElementById('set-hours').value) || 0;
+            const minutes = parseInt(document.getElementById('set-minutes').value) || 0;
+            const seconds = parseInt(document.getElementById('set-seconds').value) || 0;
+
+            const res = await fetch('/api/admin/timer/start', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ poll_id: currentAdminPollId, hours, minutes, seconds })
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                showAdminMsg(data.detail, "error");
+            } else {
+                showAdminMsg(data.message, "success");
+                refreshAllAdmin();
+            }
+        }
+
+        async function stopGlobalTimer() {
+            const res = await fetch('/api/admin/timer/stop', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ poll_id: currentAdminPollId })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                showAdminMsg(data.message, "success");
+                refreshAllAdmin();
+            }
+        }
+
+        async function resetAllVotes() {
+            const res = await fetch('/api/admin/reset-votes', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ poll_id: currentAdminPollId })
+            });
+            const data = await res.json();
+            if (res.ok) {
+                previousVotes = {};
+                showAdminMsg(data.message, "success");
+                refreshAllAdmin();
+            }
+        }
+
+        checkAuth();
+    </script>
+</body>
+</html>
