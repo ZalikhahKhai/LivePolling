@@ -11,8 +11,9 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel
 
-app = FastAPI()
+app = FastAPI() # jalanin event loop di sini
 
+# ini untuk masukin foto kandidat
 BASE_DIR = Path(__file__).resolve().parent
 UPLOAD_DIR = BASE_DIR / "static" / "uploads"
 os.makedirs(UPLOAD_DIR, exist_ok=True)
@@ -79,7 +80,8 @@ async def init_tables(pool):
                 )
             """)
 
-async def get_db_pool():
+# untuk buat pool koneksi mysql 
+async def get_db_pool(): # ini async juga 
     if not hasattr(app, "db_pool"):
         app.db_pool = await aiomysql.create_pool(**DB_CONFIG, minsize=5, maxsize=20)
         await init_tables(app.db_pool)
@@ -236,8 +238,8 @@ async def get_global_timer(poll_id: Optional[int] = None):
                 "status": timer["status"]
             }
 
-@app.post("/api/login")
-async def login(data: LoginSchema):
+@app.post("/api/login") 
+async def login(data: LoginSchema): # ini async
     if data.nim.lower() == ADMIN_USER and data.password == ADMIN_PASS:
         return {"status": "admin_redirect", "redirect": "/admin"}
 
